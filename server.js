@@ -40,10 +40,12 @@ const amount = Number(qty) * 100;
 
 const tokenResponse = await axios.post(
 "https://api.hrskills-pay.com/v1/auth/transaction-token",
-{},
+{
+  secret_key: process.env.HR_SKILLS_SECRET
+},
 {
 headers:{
-Authorization:`Bearer ${process.env.HR_SKILLS_SECRET}`
+"Content-Type":"application/json"
 }
 }
 );
