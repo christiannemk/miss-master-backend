@@ -72,9 +72,9 @@ description:`Vote ${candidateId}`
 
 {
 headers:{
-Authorization:`Bearer ${process.env.HR_SKILLS_API_KEY}`,
-"X-Transaction-Token":transactionToken,
-"Content-Type":"application/json"
+  "X-Api-Key": process.env.HR_SKILLS_API_KEY,
+  "X-Transaction-Token": transactionToken,
+  "Content-Type":"application/json"
 }
 }
 
