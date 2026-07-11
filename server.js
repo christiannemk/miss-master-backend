@@ -7,6 +7,7 @@ const express = require("express");
 const axios = require("axios");
 const cors = require("cors");
 require("dotenv").config();
+
 console.log("URL HR:", process.env.HR_SKILLS_API_URL);
 
 const app = express();
@@ -15,77 +16,96 @@ app.use(cors());
 app.use(express.json());
 
 
-// Test du serveur
-app.get("/", (req, res) => {
+app.get("/", (req,res)=>{
   res.send("Backend Miss & Master opérationnel !");
 });
 
 
-// ======================================================
-// Création paiement HR-Skills Pay
-// ======================================================
+// Création paiement HR-Skills
+app.post("/createHRSkillsPayment", async (req,res)=>{
 
-app.post("/createHRSkillsPayment", async (req, res) => {
+try {
 
-  try {
-
-    const {
-      candidateId,
-      qty,
-      phone,
-      redirectUrl
-    } = req.body;
+const {
+ candidateId,
+ qty,
+ phone
+}=req.body;
 
 
-    const amount = Number(qty) * 100;
+const amount = Number(qty) * 100;
 
 
-    // Appel API HR-Skills
-    const response = await axios.post(
-      process.env.HR_SKILLS_API_URL,
-      {
-        amount,
-        phone,
-        description: `Vote ${candidateId}`,
-        redirectUrl
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${process.env.HR_SKILLS_API_KEY}`,
-          "Content-Type": "application/json"
-        }
-      }
-    );
+// 1 - Obtenir le transaction token
+
+const tokenResponse = await axios.post(
+"https://api.hrskills-pay.com/v1/auth/transaction-token",
+{},
+{
+headers:{
+Authorization:`Bearer ${process.env.HR_SKILLS_SECRET}`
+}
+}
+);
 
 
-    res.json({
-      link: response.data.link
-    });
+const transactionToken =
+tokenResponse.data.token;
 
 
-  } catch (error) {
+// 2 - Création du paiement
 
-    console.error(
-      error.response?.data || error.message
-    );
+const paymentResponse = await axios.post(
+
+process.env.HR_SKILLS_API_URL,
+
+{
+operator:"mtn",
+country:"CM",
+phone_number:phone,
+amount,
+currency:"XAF",
+description:`Vote ${candidateId}`
+},
+
+{
+headers:{
+Authorization:`Bearer ${process.env.HR_SKILLS_API_KEY}`,
+"X-Transaction-Token":transactionToken,
+"Content-Type":"application/json"
+}
+}
+
+);
 
 
-    res.status(500).json({
-      message: "Erreur création paiement"
-    });
+res.json(paymentResponse.data);
 
-  }
+
+}
+
+catch(error){
+
+console.log(
+error.response?.data || error.message
+);
+
+
+res.status(500).json({
+message:"Erreur création paiement",
+error:error.response?.data
+});
+
+}
 
 });
 
 
-// Port serveur
+
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
-  console.log(
-    `Serveur lancé sur le port ${PORT}`
-  );
+app.listen(PORT,()=>{
+console.log(`Serveur lancé sur le port ${PORT}`);
 });
 
  
