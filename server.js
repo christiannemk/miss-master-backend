@@ -16,98 +16,134 @@ app.use(cors());
 app.use(express.json());
 
 
-app.get("/", (req,res)=>{
+// Test serveur
+app.get("/", (req, res) => {
   res.send("Backend Miss & Master opérationnel !");
 });
 
 
-// Création paiement HR-Skills
-app.post("/createHRSkillsPayment", async (req,res)=>{
+// ======================================================
+// Création paiement HR-Skills Pay
+// ======================================================
 
-try {
+app.post("/createHRSkillsPayment", async (req, res) => {
 
-const {
- candidateId,
- qty,
- phone
-}=req.body;
+  try {
 
-
-const amount = Number(qty) * 100;
-
-
-// 1 - Obtenir le transaction token
-
-const tokenResponse = await axios.post(
-"https://api.hrskills-pay.com/v1/auth/transaction-token",
-{
-  secret_key: process.env.HR_SKILLS_SECRET
-},
-{
-headers:{
-"Content-Type":"application/json"
-}
-}
-);
+    const {
+      candidateId,
+      qty,
+      phone
+    } = req.body;
 
 
-const transactionToken =
-tokenResponse.data.token;
+    const amount = Number(qty) * 100;
 
 
-// 2 - Création du paiement
-
-const paymentResponse = await axios.post(
-
-process.env.HR_SKILLS_API_URL,
-
-{
-operator:"mtn",
-country:"CM",
-phone_number:phone,
-amount,
-currency:"XAF",
-description:`Vote ${candidateId}`
-},
-
-{
-headers:{
-  "X-Api-Key": process.env.HR_SKILLS_API_KEY,
-  "X-Transaction-Token": transactionToken,
-  "Content-Type":"application/json"
-}
-}
-
-);
+    console.log("Paiement demandé :", req.body);
 
 
-res.json(paymentResponse.data);
+    // ==========================================
+    // 1 - Obtenir le Transaction Token
+    // ==========================================
+
+    const tokenResponse = await axios.post(
+      "https://api.hrskills-pay.com/v1/auth/transaction-token",
+      {
+        secret_key: process.env.HR_SKILLS_SECRET
+      },
+      {
+        headers: {
+          "Content-Type": "application/json"
+        }
+      }
+    );
 
 
-}
-
-catch(error){
-
-console.log(
-error.response?.data || error.message
-);
+    const transactionToken = tokenResponse.data.token;
 
 
-res.status(500).json({
-message:"Erreur création paiement",
-error:error.response?.data
+    console.log("Transaction token reçu");
+
+
+    // ==========================================
+    // 2 - Création du paiement Mobile Money
+    // ==========================================
+
+    const paymentResponse = await axios.post(
+
+      process.env.HR_SKILLS_API_URL,
+
+      {
+        operator: "mtn",
+        country: "CM",
+        phone_number: "237" + phone,
+        amount: amount,
+        currency: "XAF",
+        description: `Vote ${candidateId}`
+      },
+
+      {
+        headers: {
+
+          Authorization:
+          `Bearer ${process.env.HR_SKILLS_API_KEY}`,
+
+          "X-Transaction-Token":
+          transactionToken,
+
+          "Content-Type":
+          "application/json"
+
+        }
+      }
+
+    );
+
+
+    console.log(
+      "Réponse HR Skills :",
+      paymentResponse.data
+    );
+
+
+    res.json(paymentResponse.data);
+
+
+  } catch (error) {
+
+
+    console.log(
+      "ERREUR HR SKILLS :",
+      error.response?.data || error.message
+    );
+
+
+    res.status(500).json({
+
+      message: "Erreur création paiement",
+
+      error:
+      error.response?.data || error.message
+
+    });
+
+
+  }
+
 });
 
-}
-
-});
 
 
+// Port Render
 
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT,()=>{
-console.log(`Serveur lancé sur le port ${PORT}`);
-});
 
- 
+app.listen(PORT, () => {
+
+  console.log(
+    `Serveur lancé sur le port ${PORT}`
+  );
+
+});
