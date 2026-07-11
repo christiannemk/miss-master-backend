@@ -7,6 +7,7 @@ const express = require("express");
 const axios = require("axios");
 const cors = require("cors");
 require("dotenv").config();
+console.log("URL HR:", process.env.HR_SKILLS_API_URL);
 
 const app = express();
 
